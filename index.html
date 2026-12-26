@@ -1,0 +1,2383 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>MeuBolso — Controle Financeiro</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#34B38A">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+  :root {
+    --canvas: #FBF9F6;
+    --ink: #2D2A32;
+    --ink-muted: #6E6A75;
+    --ink-subtle: #9A95A1;
+    --sage: #34B38A;
+    --sage-dark: #258F6D;
+    --sage-soft: rgba(52, 179, 138, 0.14);
+    --rose: #E55B73;
+    --rose-soft: rgba(229, 91, 115, 0.13);
+    --amber: #D98A2B;
+    --amber-soft: rgba(217, 138, 43, 0.14);
+    --sky: #2E86DE;
+    --sky-soft: rgba(46, 134, 222, 0.14);
+    --lavender: #7C5CE0;
+    --lavender-soft: rgba(124, 92, 224, 0.14);
+    --glass-bg: rgba(255, 255, 255, 0.72);
+    --glass-subtle: rgba(255, 255, 255, 0.56);
+    --glass-border: rgba(255, 255, 255, 0.88);
+    --shadow-card: 0 10px 30px rgba(45, 42, 50, 0.055), 0 1px 3px rgba(45, 42, 50, 0.03);
+    --shadow-pill: 0 14px 36px rgba(45, 42, 50, 0.11), 0 2px 8px rgba(45, 42, 50, 0.05);
+    --radius-lg: 26px;
+    --radius-md: 18px;
+    --radius-sm: 12px;
+    --radius-full: 9999px;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  html, body {
+    width: 100%;
+    min-height: 100vh;
+    background: var(--canvas);
+    color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    line-height: 1.4;
+    overflow-x: hidden;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* Ambient Pastel Orbs */
+  .orb {
+    position: fixed;
+    border-radius: 9999px;
+    filter: blur(80px);
+    -webkit-filter: blur(80px);
+    pointer-events: none;
+    z-index: 0;
+  }
+  .orb-1 { width: 320px; height: 320px; background: #E9E0FF; top: -80px; left: -90px; opacity: 0.78; }
+  .orb-2 { width: 340px; height: 340px; background: #D9F5E8; top: 180px; right: -110px; opacity: 0.75; }
+  .orb-3 { width: 300px; height: 300px; background: #FFE8DC; bottom: 80px; left: -70px; opacity: 0.78; }
+  .orb-4 { width: 280px; height: 280px; background: #DCEEFF; bottom: -40px; right: 10%; opacity: 0.72; }
+
+  /* Layout */
+  .app-shell {
+    position: relative;
+    z-index: 1;
+    width: 100%;
+    max-width: 680px;
+    margin: 0 auto;
+    padding: 0 14px 120px 14px;
+  }
+
+  /* Sticky Glass Header */
+  .app-header {
+    position: sticky;
+    top: 0;
+    z-index: 30;
+    margin: 0 -14px 14px -14px;
+    padding: 12px 14px;
+    background: rgba(251, 249, 246, 0.78);
+    backdrop-filter: blur(22px) saturate(160%);
+    -webkit-backdrop-filter: blur(22px) saturate(160%);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.75);
+  }
+  .header-inner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+  }
+  .brand-logo {
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #34B38A, #259A74);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #fff;
+    box-shadow: 0 4px 12px rgba(52, 179, 138, 0.28);
+    flex-shrink: 0;
+  }
+  .brand-title {
+    font-size: 16px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    color: var(--ink);
+    line-height: 1.15;
+  }
+  .brand-sub {
+    font-size: 11px;
+    color: var(--ink-subtle);
+    font-weight: 500;
+  }
+  .header-actions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+  }
+
+  /* Buttons & Pills */
+  button {
+    font-family: inherit;
+    cursor: pointer;
+    border: none;
+    background: none;
+    color: inherit;
+    transition: transform 0.14s ease, background 0.18s ease, opacity 0.18s ease;
+  }
+  button:active { transform: scale(0.96); }
+
+  .btn-primary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    background: var(--sage);
+    color: #fff;
+    font-size: 12px;
+    font-weight: 600;
+    padding: 9px 14px;
+    border-radius: var(--radius-full);
+    box-shadow: 0 4px 14px rgba(52, 179, 138, 0.26);
+    white-space: nowrap;
+  }
+  .btn-primary:hover { background: var(--sage-dark); }
+
+  .btn-soft {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    background: rgba(255,255,255,0.68);
+    border: 1px solid rgba(45,42,50,0.08);
+    color: var(--ink);
+    font-size: 12px;
+    font-weight: 600;
+    padding: 8px 13px;
+    border-radius: var(--radius-full);
+    white-space: nowrap;
+  }
+  .btn-soft:hover { background: rgba(255,255,255,0.92); }
+
+  .btn-danger-soft {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    background: var(--rose-soft);
+    color: var(--rose);
+    font-size: 12px;
+    font-weight: 600;
+    padding: 7px 11px;
+    border-radius: var(--radius-full);
+  }
+
+  .btn-icon {
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    background: var(--glass-subtle);
+    border: 1px solid var(--glass-border);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--ink-muted);
+    flex-shrink: 0;
+  }
+  .btn-icon:hover { background: #fff; color: var(--ink); }
+  .btn-icon-sm {
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--ink-subtle);
+    background: rgba(45,42,50,0.04);
+  }
+  .btn-icon-sm:hover { background: var(--rose-soft); color: var(--rose); }
+
+  .cloud-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 10px;
+    border-radius: var(--radius-full);
+    background: var(--glass-subtle);
+    border: 1px solid var(--glass-border);
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--ink-muted);
+  }
+  .cloud-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #C4C1CC;
+    flex-shrink: 0;
+  }
+  .cloud-dot.ok { background: #34B38A; }
+  .cloud-dot.syncing { background: #E5A038; animation: pulse 1s infinite; }
+  .cloud-dot.err { background: #E55B73; }
+  @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.4; } }
+  .spin { animation: spin 0.9s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* Cards */
+  .glass-card {
+    background: var(--glass-bg);
+    backdrop-filter: blur(22px) saturate(160%);
+    -webkit-backdrop-filter: blur(22px) saturate(160%);
+    border: 1px solid var(--glass-border);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-card);
+    padding: 18px;
+    margin-bottom: 14px;
+  }
+  .card-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+  .card-title {
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--ink);
+    letter-spacing: -0.01em;
+    display: flex;
+    align-items: center;
+    gap: 7px;
+  }
+  .card-link {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--sage-dark);
+    white-space: nowrap;
+  }
+
+  /* Hero Card */
+  .hero-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--sage-dark);
+    background: var(--sage-soft);
+    padding: 4px 10px;
+    border-radius: var(--radius-full);
+  }
+  .hero-value {
+    font-size: 34px;
+    font-weight: 800;
+    letter-spacing: -0.03em;
+    color: var(--ink);
+    margin: 10px 0 4px 0;
+  }
+  .hero-sub {
+    font-size: 12px;
+    color: var(--ink-muted);
+  }
+  .hero-divider {
+    height: 1px;
+    background: rgba(45,42,50,0.06);
+    margin: 14px 0;
+  }
+  .hero-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .hero-label-sm {
+    font-size: 11px;
+    color: var(--ink-subtle);
+    display: block;
+  }
+  .hero-val-sm {
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--ink);
+  }
+
+  /* Chips Grid */
+  .chips-scroll {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
+    margin-bottom: 14px;
+  }
+  @media (min-width: 520px) {
+    .chips-scroll { grid-template-columns: repeat(5, 1fr); }
+  }
+  .summary-chip {
+    background: var(--glass-bg);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+    border: 1px solid var(--glass-border);
+    border-radius: 20px;
+    padding: 11px 12px;
+    box-shadow: 0 4px 16px rgba(45,42,50,0.04);
+  }
+  .chip-label {
+    font-size: 11px;
+    color: var(--ink-muted);
+    font-weight: 500;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    margin-bottom: 4px;
+  }
+  .chip-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+  .chip-value {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--ink);
+  }
+
+  /* List rows */
+  .row-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 10px 12px;
+    border-radius: 16px;
+    background: rgba(255,255,255,0.55);
+    border: 1px solid rgba(255,255,255,0.75);
+    margin-bottom: 8px;
+  }
+  .row-item:last-child { margin-bottom: 0; }
+  .row-left {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+    flex: 1;
+  }
+  .row-text { min-width: 0; flex: 1; }
+  .row-title {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--ink);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .row-meta {
+    font-size: 11px;
+    color: var(--ink-subtle);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .row-right {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+  .amount-pos { font-size: 13px; font-weight: 700; color: var(--sage-dark); }
+  .amount-neg { font-size: 13px; font-weight: 700; color: var(--ink); }
+  .amount-inv { font-size: 13px; font-weight: 700; color: var(--amber); }
+
+  /* Bank Logo Badge */
+  .bank-logo {
+    position: relative;
+    width: 38px;
+    height: 38px;
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    box-shadow: 0 3px 10px rgba(0,0,0,0.08);
+  }
+  .bank-logo.sm { width: 32px; height: 32px; border-radius: 10px; }
+  .pj-badge {
+    position: absolute;
+    bottom: -4px;
+    right: -4px;
+    background: #FFFFFF;
+    color: #6D28D9;
+    border: 1px solid #DDD6FE;
+    font-size: 8px;
+    font-weight: 800;
+    padding: 1px 4px;
+    border-radius: 6px;
+    line-height: 1.1;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.12);
+  }
+
+  /* Progress Bars */
+  .progress-wrap {
+    margin-bottom: 12px;
+  }
+  .progress-wrap:last-child { margin-bottom: 0; }
+  .progress-top {
+    display: flex;
+    justify-content: space-between;
+    font-size: 12px;
+    margin-bottom: 5px;
+    gap: 8px;
+  }
+  .progress-track {
+    width: 100%;
+    height: 9px;
+    border-radius: var(--radius-full);
+    background: rgba(45,42,50,0.07);
+    overflow: hidden;
+  }
+  .progress-fill {
+    height: 100%;
+    border-radius: var(--radius-full);
+    background: var(--sage);
+    transition: width 0.35s ease;
+  }
+
+  /* Tabs Visibility */
+  .tab-pane { display: none; }
+  .tab-pane.active {
+    display: block;
+    animation: fadeSlide 0.22s ease;
+  }
+  @keyframes fadeSlide {
+    from { opacity: 0; transform: translateY(6px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* Page Heading */
+  .page-head {
+    margin: 4px 2px 14px 2px;
+  }
+  .page-head h2 {
+    font-size: 22px;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    color: var(--ink);
+  }
+  .page-head p {
+    font-size: 12px;
+    color: var(--ink-muted);
+    margin-top: 2px;
+  }
+
+  /* Filters & Forms */
+  .input, .select, .textarea {
+    width: 100%;
+    font-family: inherit;
+    font-size: 13px;
+    color: var(--ink);
+    background: rgba(255,255,255,0.78);
+    border: 1px solid rgba(45,42,50,0.1);
+    border-radius: 14px;
+    padding: 10px 12px;
+    outline: none;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  }
+  .input:focus, .select:focus, .textarea:focus {
+    border-color: var(--sage);
+    box-shadow: 0 0 0 3px rgba(52, 179, 138, 0.16);
+  }
+  .field { margin-bottom: 12px; }
+  .field label {
+    display: block;
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--ink-muted);
+    margin-bottom: 5px;
+  }
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .filter-bar {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+  .filter-row {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+  }
+  .search-wrap {
+    position: relative;
+  }
+  .search-wrap svg {
+    position: absolute;
+    left: 11px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--ink-subtle);
+    pointer-events: none;
+  }
+  .search-wrap .input { padding-left: 34px; }
+
+  /* Type Toggle */
+  .seg-toggle {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 4px;
+    padding: 4px;
+    background: rgba(45,42,50,0.06);
+    border-radius: var(--radius-full);
+    margin-bottom: 14px;
+  }
+  .seg-btn {
+    padding: 8px;
+    border-radius: var(--radius-full);
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--ink-muted);
+  }
+  .seg-btn.active-exp { background: #fff; color: var(--rose); box-shadow: 0 2px 8px rgba(0,0,0,0.08); }
+  .seg-btn.active-inc { background: #fff; color: var(--sage-dark); box-shadow: 0 2px 8px rgba(0,0,0,0.08); }
+
+  /* Bank Card */
+  .bank-card {
+    background: rgba(255,255,255,0.68);
+    border: 1px solid rgba(255,255,255,0.9);
+    border-radius: 22px;
+    padding: 15px;
+    margin-bottom: 10px;
+    box-shadow: 0 4px 16px rgba(45,42,50,0.04);
+  }
+  .bank-card-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+  .bank-stats {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    padding: 10px 12px;
+    border-radius: 14px;
+    background: rgba(251,249,246,0.8);
+    margin-bottom: 10px;
+  }
+  .bank-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  /* Goals & Lists */
+  .goal-card {
+    background: rgba(255,255,255,0.68);
+    border: 1px solid rgba(255,255,255,0.9);
+    border-radius: 22px;
+    padding: 15px;
+    margin-bottom: 10px;
+  }
+  .goal-actions {
+    display: flex;
+    gap: 8px;
+    margin-top: 12px;
+  }
+  .goal-actions button { flex: 1; }
+
+  .checklist-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 9px 10px;
+    border-radius: 12px;
+    background: rgba(255,255,255,0.65);
+    margin-bottom: 6px;
+  }
+  .checklist-label {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    flex: 1;
+    min-width: 0;
+    cursor: pointer;
+    font-size: 13px;
+  }
+  .check-box {
+    width: 19px;
+    height: 19px;
+    border-radius: 6px;
+    border: 1.8px solid rgba(45,42,50,0.22);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    background: #fff;
+    color: #fff;
+  }
+  .check-box.checked {
+    background: var(--sage);
+    border-color: var(--sage);
+  }
+  .line-through { text-decoration: line-through; color: var(--ink-subtle); }
+
+  /* Floating Bottom Pill Nav (Apple-inspired) */
+  .pill-nav {
+    position: fixed;
+    bottom: 16px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 40;
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    padding: 6px;
+    border-radius: var(--radius-full);
+    background: rgba(255, 255, 255, 0.72);
+    backdrop-filter: blur(26px) saturate(180%);
+    -webkit-backdrop-filter: blur(26px) saturate(180%);
+    border: 1px solid rgba(255, 255, 255, 0.9);
+    box-shadow: var(--shadow-pill);
+    max-width: calc(100vw - 20px);
+  }
+  .nav-btn {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    padding: 7px 12px;
+    border-radius: var(--radius-full);
+    font-size: 10px;
+    font-weight: 600;
+    color: var(--ink-muted);
+    min-width: 58px;
+  }
+  .nav-btn.active {
+    background: rgba(209, 250, 229, 0.9);
+    color: #1A6B51;
+    box-shadow: 0 2px 10px rgba(52, 179, 138, 0.16);
+  }
+
+  /* Floating + Button */
+  .fab {
+    position: fixed;
+    right: 18px;
+    bottom: 84px;
+    z-index: 39;
+    width: 52px;
+    height: 52px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #34B38A, #259A74);
+    color: #fff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 8px 24px rgba(52, 179, 138, 0.4);
+  }
+
+  /* Modal */
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 60;
+    background: rgba(30, 28, 36, 0.34);
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+  }
+  .modal-backdrop.open { display: flex; }
+  .modal-box {
+    width: 100%;
+    max-width: 440px;
+    max-height: 90vh;
+    overflow-y: auto;
+    background: rgba(255, 255, 255, 0.94);
+    backdrop-filter: blur(28px);
+    -webkit-backdrop-filter: blur(28px);
+    border: 1px solid #fff;
+    border-radius: 28px;
+    padding: 20px;
+    box-shadow: 0 24px 60px rgba(20, 18, 26, 0.2);
+  }
+  .modal-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 14px;
+  }
+  .modal-head h3 { font-size: 17px; font-weight: 700; }
+
+  /* Code box */
+  .code-pre {
+    background: #1E1C24;
+    color: #ECEAF2;
+    padding: 14px;
+    border-radius: 16px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 11px;
+    line-height: 1.45;
+    overflow-x: auto;
+    max-height: 300px;
+    white-space: pre;
+    margin-bottom: 12px;
+  }
+
+  /* Toast */
+  .toast-wrap {
+    position: fixed;
+    top: 14px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 80;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    pointer-events: none;
+    width: calc(100% - 28px);
+    max-width: 360px;
+  }
+  .toast {
+    background: #2D2A32;
+    color: #fff;
+    padding: 10px 14px;
+    border-radius: var(--radius-full);
+    font-size: 12px;
+    font-weight: 600;
+    text-align: center;
+    box-shadow: 0 10px 24px rgba(0,0,0,0.18);
+  }
+  .toast.ok { background: #1E7358; }
+  .toast.err { background: #C23B53; }
+
+  /* Charts */
+  .donut-layout {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 16px;
+  }
+  @media (min-width: 480px) {
+    .donut-layout { flex-direction: row; align-items: center; }
+  }
+  .legend-list { flex: 1; width: 100%; }
+  .legend-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 12px;
+    padding: 4px 0;
+  }
+  .legend-left { display: flex; align-items: center; gap: 7px; }
+  .legend-swatch { width: 10px; height: 10px; border-radius: 3px; flex-shrink: 0; }
+
+  .empty-state {
+    text-align: center;
+    padding: 20px 10px;
+    font-size: 12px;
+    color: var(--ink-subtle);
+  }
+
+  /* Switch */
+  .switch-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 10px 12px;
+    border-radius: 14px;
+    background: rgba(251,249,246,0.85);
+    margin: 10px 0;
+    font-size: 12px;
+    font-weight: 600;
+  }
+  .switch {
+    position: relative;
+    width: 42px;
+    height: 24px;
+    flex-shrink: 0;
+  }
+  .switch input { opacity: 0; width: 0; height: 0; }
+  .slider {
+    position: absolute;
+    inset: 0;
+    background: #D4D1DC;
+    border-radius: 9999px;
+    transition: 0.2s;
+    cursor: pointer;
+  }
+  .slider:before {
+    content: "";
+    position: absolute;
+    width: 18px;
+    height: 18px;
+    left: 3px;
+    top: 3px;
+    background: #fff;
+    border-radius: 50%;
+    transition: 0.2s;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.2);
+  }
+  .switch input:checked + .slider { background: var(--sage); }
+  .switch input:checked + .slider:before { transform: translateX(18px); }
+</style>
+</head>
+<body>
+  <!-- Ambient Pastel Orbs -->
+  <div class="orb orb-1"></div>
+  <div class="orb orb-2"></div>
+  <div class="orb orb-3"></div>
+  <div class="orb orb-4"></div>
+
+  <!-- Toast Container -->
+  <div id="toast-wrap" class="toast-wrap"></div>
+
+  <div class="app-shell">
+    <!-- HEADER -->
+    <header class="app-header">
+      <div class="header-inner">
+        <div class="brand">
+          <div class="brand-logo" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/></svg>
+          </div>
+          <div>
+            <div class="brand-title">MeuBolso</div>
+            <div class="brand-sub">Controle Financeiro</div>
+          </div>
+        </div>
+        <div class="header-actions">
+          <button type="button" class="cloud-pill" id="header-cloud-btn" onclick="manualCloudPull()" title="Sincronizar com Google Sheets">
+            <span class="cloud-dot" id="cloud-dot"></span>
+            <span id="cloud-label">Local</span>
+            <svg id="cloud-refresh-svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg>
+          </button>
+          <button type="button" class="btn-primary" onclick="openTxModal()">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
+            <span>Novo</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- =================================================== -->
+    <!-- TAB 1: INÍCIO                                       -->
+    <!-- =================================================== -->
+    <section id="tab-inicio" class="tab-pane active">
+      <div class="glass-card">
+        <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
+          <span class="hero-badge">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 5.8L20 11l-6.1 2.2L12 19l-1.9-5.8L4 11l6.1-2.2z"/></svg>
+            Saldo Livre
+          </span>
+          <button type="button" class="btn-icon" onclick="toggleHideValues()" title="Ocultar ou mostrar valores" id="btn-eye"></button>
+        </div>
+        <div class="hero-value" id="hero-saldo-livre">R$ 0,00</div>
+        <div class="hero-sub">Descontando <strong id="hero-caixinhas">R$ 0,00</strong> guardados nas suas Caixinhas.</div>
+        <div class="hero-divider"></div>
+        <div class="hero-footer">
+          <div>
+            <span class="hero-label-sm">Saldo Unificado (soma dos bancos)</span>
+            <span class="hero-val-sm" id="hero-saldo-unificado">R$ 0,00</span>
+          </div>
+          <button type="button" class="btn-soft" onclick="switchTab('bancos')">Ver contas</button>
+        </div>
+      </div>
+
+      <div class="chips-scroll" id="home-summary-chips"></div>
+
+      <div class="glass-card">
+        <div class="card-header">
+          <div class="card-title">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#34B38A" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="14" x="2" y="5" rx="2"/><line x1="2" x2="22" y1="10" y2="10"/></svg>
+            Faturas Abertas por Banco
+          </div>
+          <button type="button" class="card-link" onclick="switchTab('bancos')">Gerenciar</button>
+        </div>
+        <div id="home-invoices"></div>
+      </div>
+
+      <div class="glass-card">
+        <div class="card-header">
+          <div class="card-title">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#34B38A" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 5c-1.5 0-2.8 1.4-3 2-3.5-1.5-11-.3-11 5 0 1.8 0 3 2 4.5V20h4v-2h3v2h4v-4c1-.5 1.7-1 2-2h2v-4h-2c0-1-.5-1.5-1-2V5z"/><path d="M2 9v1c0 1.1.9 2 2 2h1"/></svg>
+            Suas Caixinhas
+          </div>
+          <button type="button" class="card-link" onclick="switchTab('listas')">Ver todas</button>
+        </div>
+        <div id="home-caixinhas"></div>
+      </div>
+
+      <div class="glass-card">
+        <div class="card-header">
+          <div class="card-title">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#34B38A" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+            Últimos Lançamentos
+          </div>
+          <button type="button" class="card-link" onclick="switchTab('extrato')">Ver extrato</button>
+        </div>
+        <div id="home-recent"></div>
+      </div>
+    </section>
+
+    <!-- =================================================== -->
+    <!-- TAB 2: EXTRATO                                      -->
+    <!-- =================================================== -->
+    <section id="tab-extrato" class="tab-pane">
+      <div class="page-head">
+        <h2>Extrato</h2>
+        <p>Busque, filtre e gerencie todos os seus lançamentos.</p>
+      </div>
+
+      <div class="glass-card">
+        <div class="filter-bar">
+          <div class="search-wrap">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+            <input type="text" id="filter-search" class="input" placeholder="Buscar descrição ou categoria..." oninput="renderExtrato()">
+          </div>
+          <div class="filter-row">
+            <select id="filter-bank" class="select" onchange="renderExtrato()"></select>
+            <select id="filter-type" class="select" onchange="renderExtrato()">
+              <option value="Todos">Todos tipos</option>
+              <option value="Despesa">Despesas</option>
+              <option value="Receita">Receitas</option>
+            </select>
+            <select id="filter-method" class="select" onchange="renderExtrato()">
+              <option value="Todos">Métodos</option>
+              <option value="Pix">Pix</option>
+              <option value="Débito">Débito</option>
+              <option value="Crédito">Crédito</option>
+            </select>
+          </div>
+        </div>
+        <div id="extrato-list"></div>
+      </div>
+    </section>
+
+    <!-- =================================================== -->
+    <!-- TAB 3: GRÁFICOS                                     -->
+    <!-- =================================================== -->
+    <section id="tab-graficos" class="tab-pane">
+      <div class="page-head">
+        <h2>Gráficos</h2>
+        <p>Acompanhe para onde vai o seu dinheiro (gráficos nativos offline).</p>
+      </div>
+
+      <div class="glass-card">
+        <div class="card-header">
+          <div class="card-title">Despesas por Categoria</div>
+        </div>
+        <div id="chart-donut-wrap" class="donut-layout"></div>
+      </div>
+
+      <div class="glass-card">
+        <div class="card-header">
+          <div class="card-title">Gastos por Banco</div>
+        </div>
+        <div id="chart-banks-wrap"></div>
+      </div>
+
+      <div class="glass-card">
+        <div class="card-header">
+          <div class="card-title">Entradas vs. Saídas</div>
+        </div>
+        <div id="chart-flow-wrap"></div>
+      </div>
+
+      <div class="glass-card">
+        <div class="card-header">
+          <div class="card-title">Distribuição por Método</div>
+        </div>
+        <div id="chart-methods-wrap"></div>
+      </div>
+    </section>
+
+    <!-- =================================================== -->
+    <!-- TAB 4: LISTAS & CAIXINHAS                           -->
+    <!-- =================================================== -->
+    <section id="tab-listas" class="tab-pane">
+      <div class="page-head">
+        <h2>Listas &amp; Caixinhas</h2>
+        <p>Separe metas e planeje contas fixas.</p>
+      </div>
+
+      <div class="glass-card">
+        <div class="card-header">
+          <div class="card-title">Caixinhas (Metas)</div>
+          <button type="button" class="btn-primary" onclick="openGoalModal()">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
+            Nova Caixinha
+          </button>
+        </div>
+        <p style="font-size:12px; color:var(--ink-muted); margin-bottom:12px;">Total guardado: <strong id="goals-total-label" style="color:var(--sage-dark);">R$ 0,00</strong></p>
+        <div id="goals-list"></div>
+      </div>
+
+      <div class="glass-card">
+        <div class="card-header">
+          <div class="card-title">Listas &amp; Separações</div>
+          <button type="button" class="btn-soft" onclick="openListModal()">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
+            Nova Lista
+          </button>
+        </div>
+        <div id="custom-lists"></div>
+      </div>
+    </section>
+
+    <!-- =================================================== -->
+    <!-- TAB 5: BANCOS & NUVEM                               -->
+    <!-- =================================================== -->
+    <section id="tab-bancos" class="tab-pane">
+      <div class="page-head">
+        <h2>Bancos &amp; Nuvem</h2>
+        <p>Gerencie suas contas, faturas e sincronização com o Google Sheets.</p>
+      </div>
+
+      <!-- Cloud Sync Card -->
+      <div class="glass-card">
+        <div class="card-header">
+          <div class="card-title">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#34B38A" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/></svg>
+            Sincronização (Google Sheets)
+          </div>
+          <button type="button" class="btn-soft" onclick="openModal('modal-script')">Ver código</button>
+        </div>
+
+        <div class="field">
+          <label for="sheets-url">URL do App da Web (/exec)</label>
+          <input type="url" id="sheets-url" class="input" placeholder="https://script.google.com/macros/s/.../exec">
+        </div>
+        <button type="button" class="btn-primary" style="width:100%;" onclick="saveSheetsUrl()">Salvar URL da Planilha</button>
+
+        <div class="switch-row">
+          <span>Sincronização automática ao editar</span>
+          <label class="switch">
+            <input type="checkbox" id="auto-sync-toggle" onchange="toggleAutoSync(this.checked)">
+            <span class="slider"></span>
+          </label>
+        </div>
+
+        <div class="grid-2">
+          <button type="button" class="btn-soft" onclick="pushToCloud(true)">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 13v8"/><path d="m16 17-4-4-4 4"/><path d="M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242"/></svg>
+            Enviar Tudo
+          </button>
+          <button type="button" class="btn-soft" onclick="manualCloudPull()">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 13v8"/><path d="m8 17 4 4 4-4"/><path d="M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242"/></svg>
+            Baixar Nuvem
+          </button>
+        </div>
+        <p id="cloud-status-detail" style="font-size:11px; color:var(--ink-subtle); margin-top:10px;">Status: salvo localmente neste aparelho.</p>
+      </div>
+
+      <!-- Banks List -->
+      <div class="glass-card">
+        <div class="card-header">
+          <div class="card-title">Suas Contas e Cartões</div>
+          <button type="button" class="btn-primary" onclick="openAddBankModal()">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
+            Adicionar
+          </button>
+        </div>
+        <div id="banks-list"></div>
+      </div>
+
+      <!-- Backup JSON -->
+      <div class="glass-card">
+        <div class="card-title" style="margin-bottom:10px;">Backup e Dados</div>
+        <div class="grid-2" style="margin-bottom:8px;">
+          <button type="button" class="btn-soft" onclick="exportBackup()">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>
+            Exportar JSON
+          </button>
+          <label class="btn-soft" style="cursor:pointer;">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" x2="12" y1="3" y2="15"/></svg>
+            Importar JSON
+            <input type="file" accept=".json" style="display:none;" onchange="importBackup(event)">
+          </label>
+        </div>
+        <button type="button" class="btn-danger-soft" style="width:100%;" onclick="openResetConfirm()">Restaurar dados iniciais</button>
+      </div>
+    </section>
+  </div>
+
+  <!-- FLOATING + BUTTON -->
+  <button type="button" class="fab" onclick="openTxModal()" aria-label="Novo Lançamento">
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
+  </button>
+
+  <!-- FLOATING PILL BOTTOM NAVIGATION -->
+  <nav class="pill-nav" aria-label="Navegação principal">
+    <button type="button" class="nav-btn active" data-tab="inicio" onclick="switchTab('inicio')">
+      <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg>
+      <span>Início</span>
+    </button>
+    <button type="button" class="nav-btn" data-tab="extrato" onclick="switchTab('extrato')">
+      <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="8" x2="21" y1="6" y2="6"/><line x1="8" x2="21" y1="12" y2="12"/><line x1="8" x2="21" y1="18" y2="18"/><line x1="3" x2="3.01" y1="6" y2="6"/><line x1="3" x2="3.01" y1="12" y2="12"/><line x1="3" x2="3.01" y1="18" y2="18"/></svg>
+      <span>Extrato</span>
+    </button>
+    <button type="button" class="nav-btn" data-tab="graficos" onclick="switchTab('graficos')">
+      <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.21 15.89A10 10 0 1 1 8 2.83"/><path d="M22 12A10 10 0 0 0 12 2v10z"/></svg>
+      <span>Gráficos</span>
+    </button>
+    <button type="button" class="nav-btn" data-tab="listas" onclick="switchTab('listas')">
+      <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 11 3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+      <span>Listas</span>
+    </button>
+    <button type="button" class="nav-btn" data-tab="bancos" onclick="switchTab('bancos')">
+      <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="3" x2="21" y1="22" y2="22"/><line x1="6" x2="6" y1="18" y2="11"/><line x1="10" x2="10" y1="18" y2="11"/><line x1="14" x2="14" y1="18" y2="11"/><line x1="18" x2="18" y1="18" y2="11"/><polygon points="12 2 20 7 4 7"/></svg>
+      <span>Bancos</span>
+    </button>
+  </nav>
+
+  <!-- =================================================== -->
+  <!-- MODALS                                              -->
+  <!-- =================================================== -->
+
+  <!-- Modal: Novo Lançamento -->
+  <div id="modal-tx" class="modal-backdrop">
+    <div class="modal-box">
+      <div class="modal-head">
+        <h3>Novo Lançamento</h3>
+        <button type="button" class="btn-icon" onclick="closeModal('modal-tx')">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+        </button>
+      </div>
+      <form onsubmit="submitTx(event)">
+        <div class="seg-toggle">
+          <button type="button" id="seg-exp" class="seg-btn active-exp" onclick="setTxType('Despesa')">Despesa</button>
+          <button type="button" id="seg-inc" class="seg-btn" onclick="setTxType('Receita')">Receita</button>
+        </div>
+        <input type="hidden" id="tx-type" value="Despesa">
+        <div class="field">
+          <label>Descrição</label>
+          <input type="text" id="tx-desc" class="input" required placeholder="Ex: Almoço, Mercado, Salário...">
+        </div>
+        <div class="grid-2">
+          <div class="field">
+            <label>Valor (R$)</label>
+            <input type="number" step="0.01" min="0.01" id="tx-amount" class="input" required placeholder="0,00">
+          </div>
+          <div class="field">
+            <label>Data</label>
+            <input type="date" id="tx-date" class="input" required>
+          </div>
+        </div>
+        <div class="grid-2">
+          <div class="field">
+            <label>Banco</label>
+            <select id="tx-bank" class="select"></select>
+          </div>
+          <div class="field">
+            <label>Método</label>
+            <select id="tx-method" class="select">
+              <option value="Pix">Pix</option>
+              <option value="Débito">Débito</option>
+              <option value="Crédito">Crédito</option>
+            </select>
+          </div>
+        </div>
+        <div class="field">
+          <label>Categoria</label>
+          <select id="tx-category" class="select">
+            <option value="Alimentação">Alimentação</option>
+            <option value="Transporte">Transporte</option>
+            <option value="Mercado">Mercado</option>
+            <option value="Lazer">Lazer</option>
+            <option value="Saúde">Saúde</option>
+            <option value="Moradia">Moradia</option>
+            <option value="Salário">Salário</option>
+            <option value="Outros">Outros</option>
+          </select>
+        </div>
+        <div class="grid-2" style="margin-top:6px;">
+          <button type="button" class="btn-soft" onclick="closeModal('modal-tx')">Cancelar</button>
+          <button type="submit" class="btn-primary">Salvar</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Editar Saldo -->
+  <div id="modal-edit-bank" class="modal-backdrop">
+    <div class="modal-box">
+      <div class="modal-head">
+        <h3>Editar Saldo</h3>
+        <button type="button" class="btn-icon" onclick="closeModal('modal-edit-bank')">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+        </button>
+      </div>
+      <form onsubmit="submitEditBank(event)">
+        <input type="hidden" id="edit-bank-id">
+        <p id="edit-bank-name" style="font-size:13px; color:var(--ink-muted); margin-bottom:10px;"></p>
+        <div class="field">
+          <label>Novo saldo em conta (R$)</label>
+          <input type="number" step="0.01" id="edit-bank-val" class="input" required>
+        </div>
+        <div class="grid-2">
+          <button type="button" class="btn-soft" onclick="closeModal('modal-edit-bank')">Cancelar</button>
+          <button type="submit" class="btn-primary">Atualizar</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Adicionar Banco -->
+  <div id="modal-add-bank" class="modal-backdrop">
+    <div class="modal-box">
+      <div class="modal-head">
+        <h3>Adicionar Banco</h3>
+        <button type="button" class="btn-icon" onclick="closeModal('modal-add-bank')">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+        </button>
+      </div>
+      <form onsubmit="submitAddBank(event)">
+        <div class="field">
+          <label>Nome da Conta / Banco</label>
+          <input type="text" id="new-bank-name" class="input" required placeholder="Ex: Inter, Itaú, Carteira">
+        </div>
+        <div class="grid-2">
+          <div class="field">
+            <label>Saldo Inicial (R$)</label>
+            <input type="number" step="0.01" id="new-bank-bal" class="input" value="0">
+          </div>
+          <div class="field">
+            <label>Cor do ícone</label>
+            <input type="color" id="new-bank-color" class="input" value="#34B38A" style="height:40px; padding:4px;">
+          </div>
+        </div>
+        <div class="grid-2">
+          <button type="button" class="btn-soft" onclick="closeModal('modal-add-bank')">Cancelar</button>
+          <button type="submit" class="btn-primary">Adicionar</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Nova Caixinha -->
+  <div id="modal-goal" class="modal-backdrop">
+    <div class="modal-box">
+      <div class="modal-head">
+        <h3>Nova Caixinha</h3>
+        <button type="button" class="btn-icon" onclick="closeModal('modal-goal')">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+        </button>
+      </div>
+      <form onsubmit="submitNewGoal(event)">
+        <div class="field">
+          <label>Nome da Meta</label>
+          <input type="text" id="goal-name" class="input" required placeholder="Ex: Viagem, Reserva, Celular">
+        </div>
+        <div class="grid-2">
+          <div class="field">
+            <label>Meta (R$)</label>
+            <input type="number" step="0.01" min="1" id="goal-target" class="input" required placeholder="1000,00">
+          </div>
+          <div class="field">
+            <label>Valor Inicial (R$)</label>
+            <input type="number" step="0.01" min="0" id="goal-current" class="input" value="0">
+          </div>
+        </div>
+        <div class="grid-2">
+          <button type="button" class="btn-soft" onclick="closeModal('modal-goal')">Cancelar</button>
+          <button type="submit" class="btn-primary">Criar</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Guardar / Resgatar Caixinha -->
+  <div id="modal-goal-move" class="modal-backdrop">
+    <div class="modal-box">
+      <div class="modal-head">
+        <h3 id="goal-move-title">Movimentar Caixinha</h3>
+        <button type="button" class="btn-icon" onclick="closeModal('modal-goal-move')">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+        </button>
+      </div>
+      <form onsubmit="submitGoalMove(event)">
+        <input type="hidden" id="goal-move-id">
+        <input type="hidden" id="goal-move-mode">
+        <p id="goal-move-sub" style="font-size:12px; color:var(--ink-muted); margin-bottom:10px;"></p>
+        <div class="field">
+          <label>Valor (R$)</label>
+          <input type="number" step="0.01" min="0.01" id="goal-move-val" class="input" required placeholder="0,00">
+        </div>
+        <div class="grid-2">
+          <button type="button" class="btn-soft" onclick="closeModal('modal-goal-move')">Cancelar</button>
+          <button type="submit" class="btn-primary" id="goal-move-btn">Confirmar</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Nova Lista -->
+  <div id="modal-list" class="modal-backdrop">
+    <div class="modal-box">
+      <div class="modal-head">
+        <h3>Nova Lista</h3>
+        <button type="button" class="btn-icon" onclick="closeModal('modal-list')">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+        </button>
+      </div>
+      <form onsubmit="submitNewList(event)">
+        <div class="field">
+          <label>Nome da Lista</label>
+          <input type="text" id="new-list-name" class="input" required placeholder="Ex: Contas Fixas, Carro">
+        </div>
+        <div class="grid-2">
+          <button type="button" class="btn-soft" onclick="closeModal('modal-list')">Cancelar</button>
+          <button type="submit" class="btn-primary">Criar Lista</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Novo Item na Lista -->
+  <div id="modal-list-item" class="modal-backdrop">
+    <div class="modal-box">
+      <div class="modal-head">
+        <h3>Adicionar Item</h3>
+        <button type="button" class="btn-icon" onclick="closeModal('modal-list-item')">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+        </button>
+      </div>
+      <form onsubmit="submitListItem(event)">
+        <input type="hidden" id="item-list-id">
+        <div class="field">
+          <label>Descrição</label>
+          <input type="text" id="item-name" class="input" required placeholder="Ex: Internet, Luz">
+        </div>
+        <div class="field">
+          <label>Valor (R$)</label>
+          <input type="number" step="0.01" min="0.01" id="item-val" class="input" required placeholder="0,00">
+        </div>
+        <div class="grid-2">
+          <button type="button" class="btn-soft" onclick="closeModal('modal-list-item')">Cancelar</button>
+          <button type="submit" class="btn-primary">Adicionar</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Código Google Apps Script -->
+  <div id="modal-script" class="modal-backdrop">
+    <div class="modal-box" style="max-width:520px;">
+      <div class="modal-head">
+        <h3>Código do Apps Script</h3>
+        <button type="button" class="btn-icon" onclick="closeModal('modal-script')">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+        </button>
+      </div>
+      <p style="font-size:12px; color:var(--ink-muted); margin-bottom:10px;">
+        Na sua planilha do Google Sheets: <strong>Extensões → Apps Script</strong>, cole o código abaixo, salve e clique em <strong>Implantar → Nova implantação → App da Web</strong> (Acesso: <strong>Qualquer pessoa</strong>).
+      </p>
+      <pre id="script-code" class="code-pre">function getOrCreateSheet(name) {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var sh = ss.getSheetByName(name);
+  if (!sh) sh = ss.insertSheet(name);
+  return sh;
+}
+
+function doPost(e) {
+  try {
+    var payload = JSON.parse(e.postData.contents);
+    var state = payload.state || {};
+    var now = payload.updatedAt || new Date().toISOString();
+
+    var dataSheet = getOrCreateSheet('DadosApp');
+    dataSheet.getRange('A1:C1').setValues([['chave', 'json', 'atualizadoEm']]);
+    dataSheet.getRange('A2:C2').setValues([['app_state', JSON.stringify(state), now]]);
+
+    if (Array.isArray(state.transactions)) {
+      var txSheet = getOrCreateSheet('Lançamentos');
+      txSheet.clearContents();
+      var rows = [['Data', 'Descrição', 'Banco', 'Método', 'Categoria', 'Tipo', 'Valor']];
+      state.transactions.forEach(function(tx) {
+        rows.push([tx.date, tx.desc, tx.bank, tx.method, tx.category, tx.type, tx.amount]);
+      });
+      txSheet.getRange(1, 1, rows.length, 7).setValues(rows);
+    }
+
+    return ContentService.createTextOutput(JSON.stringify({ status: 'ok', updatedAt: now }))
+      .setMimeType(ContentService.MimeType.JSON);
+  } catch (err) {
+    return ContentService.createTextOutput(JSON.stringify({ status: 'error', message: String(err) }))
+      .setMimeType(ContentService.MimeType.JSON);
+  }
+}
+
+function doGet() {
+  try {
+    var sh = getOrCreateSheet('DadosApp');
+    var row = sh.getRange('A2:C2').getValues()[0];
+    if (!row[1]) {
+      return ContentService.createTextOutput(JSON.stringify({ status: 'empty' }))
+        .setMimeType(ContentService.MimeType.JSON);
+    }
+    return ContentService.createTextOutput(JSON.stringify({
+      status: 'ok',
+      state: JSON.parse(row[1]),
+      updatedAt: row[2]
+    })).setMimeType(ContentService.MimeType.JSON);
+  } catch (err) {
+    return ContentService.createTextOutput(JSON.stringify({ status: 'error', message: String(err) }))
+      .setMimeType(ContentService.MimeType.JSON);
+  }
+}</pre>
+      <div class="grid-2">
+        <button type="button" class="btn-soft" onclick="closeModal('modal-script')">Fechar</button>
+        <button type="button" class="btn-primary" onclick="copyScriptCode()">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="14" x="8" y="8" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>
+          Copiar código
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Confirmar Restauração -->
+  <div id="modal-confirm" class="modal-backdrop">
+    <div class="modal-box" style="max-width:340px; text-align:center;">
+      <h3 style="margin-bottom:8px;">Restaurar dados iniciais?</h3>
+      <p style="font-size:12px; color:var(--ink-muted); margin-bottom:16px;">Isso substituirá os dados atuais pelos exemplos iniciais do app.</p>
+      <div class="grid-2">
+        <button type="button" class="btn-soft" onclick="closeModal('modal-confirm')">Cancelar</button>
+        <button type="button" class="btn-danger-soft" onclick="confirmReset()">Restaurar</button>
+      </div>
+    </div>
+  </div>
+
+<script>
+(function() {
+  var STORAGE_KEY = 'meubolso_pastel_v3_offline';
+  var SHEETS_URL_KEY = 'meubolso_sheets_url_v3';
+  var AUTO_SYNC_KEY = 'meubolso_auto_sync_v3';
+  var memoryFallback = {};
+  var syncTimer = null;
+
+  // Safe storage helpers for sandboxed mobile webviews
+  function safeGet(key) {
+    try {
+      if (window.localStorage) {
+        var v = window.localStorage.getItem(key);
+        if (v !== null) return v;
+      }
+    } catch (e) {}
+    return memoryFallback[key] !== undefined ? memoryFallback[key] : null;
+  }
+
+  function safeSet(key, val) {
+    memoryFallback[key] = val;
+    try {
+      if (window.localStorage) {
+        window.localStorage.setItem(key, val);
+      }
+    } catch (e) {}
+  }
+
+  function getTodayISO() {
+    var d = new Date();
+    var m = String(d.getMonth() + 1).padStart(2, '0');
+    var day = String(d.getDate()).padStart(2, '0');
+    return d.getFullYear() + '-' + m + '-' + day;
+  }
+
+  function getDefaultState() {
+    var today = getTodayISO();
+    return {
+      updatedAt: new Date().toISOString(),
+      hideValues: false,
+      banks: [
+        { id: 'nubank_pf', name: 'Nubank Pessoal', brand: 'nubank', isPJ: false, logoBg: '#820AD1', balance: 1850.00 },
+        { id: 'nubank_pj', name: 'Nubank PJ', brand: 'nubank', isPJ: true, logoBg: '#820AD1', balance: 4200.00 },
+        { id: 'bb', name: 'Banco do Brasil', brand: 'bb', isPJ: false, logoBg: '#FCFC30', balance: 1240.50 },
+        { id: 'mp', name: 'Mercado Pago', brand: 'mp', isPJ: false, logoBg: '#009EE3', balance: 620.00 },
+        { id: 'picpay', name: 'PicPay', brand: 'picpay', isPJ: false, logoBg: '#11C76F', balance: 315.40 }
+      ],
+      transactions: [
+        { id: 1001, desc: 'Salário / Recebimento', amount: 3500.00, type: 'Receita', method: 'Pix', bank: 'Nubank PJ', category: 'Salário', date: today },
+        { id: 1002, desc: 'Supermercado', amount: 285.40, type: 'Despesa', method: 'Crédito', bank: 'Nubank Pessoal', category: 'Mercado', date: today },
+        { id: 1003, desc: 'Almoço', amount: 42.00, type: 'Despesa', method: 'Pix', bank: 'Mercado Pago', category: 'Alimentação', date: today },
+        { id: 1004, desc: 'Combustível', amount: 150.00, type: 'Despesa', method: 'Débito', bank: 'Banco do Brasil', category: 'Transporte', date: today }
+      ],
+      goals: [
+        { id: 2001, name: 'Reserva de Emergência', target: 10000, current: 2500 },
+        { id: 2002, name: 'PS5', target: 3800, current: 950 }
+      ],
+      lists: [
+        {
+          id: 3001,
+          name: 'Contas do Mês',
+          items: [
+            { id: 3101, name: 'Energia elétrica', amount: 165.00, done: true },
+            { id: 3102, name: 'Internet fibra', amount: 99.90, done: false },
+            { id: 3103, name: 'Academia', amount: 119.00, done: false }
+          ]
+        }
+      ]
+    };
+  }
+
+  function loadState() {
+    var raw = safeGet(STORAGE_KEY);
+    if (raw) {
+      try {
+        var parsed = JSON.parse(raw);
+        if (parsed && Array.isArray(parsed.banks)) return parsed;
+      } catch (e) {}
+    }
+    return getDefaultState();
+  }
+
+  var state = loadState();
+  var currentTab = 'inicio';
+
+  function saveState(skipCloud) {
+    state.updatedAt = new Date().toISOString();
+    safeSet(STORAGE_KEY, JSON.stringify(state));
+    if (!skipCloud) scheduleCloudPush();
+  }
+
+  function fmtBRL(val) {
+    if (state.hideValues) return 'R$ •••••';
+    var num = Number(val) || 0;
+    try {
+      return num.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+    } catch (e) {
+      return 'R$ ' + num.toFixed(2).replace('.', ',');
+    }
+  }
+
+  function fmtDate(iso) {
+    if (!iso) return '';
+    var p = String(iso).split('-');
+    if (p.length !== 3) return iso;
+    return p[2] + '/' + p[1];
+  }
+
+  function esc(str) {
+    return String(str || '').replace(/[&<>"']/g, function(m) {
+      return { '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m];
+    });
+  }
+
+  function toast(msg, type) {
+    var wrap = document.getElementById('toast-wrap');
+    if (!wrap) return;
+    var el = document.createElement('div');
+    el.className = 'toast ' + (type === 'ok' ? 'ok' : type === 'err' ? 'err' : '');
+    el.textContent = msg;
+    wrap.appendChild(el);
+    setTimeout(function() {
+      if (el.parentNode) el.parentNode.removeChild(el);
+    }, 2600);
+  }
+
+  function getBankByName(name) {
+    for (var i = 0; i < state.banks.length; i++) {
+      if (state.banks[i].name === name) return state.banks[i];
+    }
+    return { name: name || 'Banco', brand: 'generic', isPJ: false, logoBg: '#64748B' };
+  }
+
+  function bankLogoHTML(bank, small) {
+    var b = bank || {};
+    var bg = b.logoBg || '#64748B';
+    var inner = '';
+    if (b.brand === 'nubank') {
+      inner = '<svg width="22" height="22" viewBox="0 0 40 40" fill="none"><path d="M9 27V17.5C9 14.46 11.46 12 14.5 12C17.54 12 20 14.46 20 17.5V27" stroke="#fff" stroke-width="3.8" stroke-linecap="round"/><path d="M21 13V22.5C21 25.54 23.46 28 26.5 28C29.54 28 32 25.54 32 22.5V13" stroke="#fff" stroke-width="3.8" stroke-linecap="round"/></svg>';
+    } else if (b.brand === 'bb') {
+      inner = '<svg width="22" height="22" viewBox="0 0 40 40" fill="none"><path d="M20 5L33 13.5L26 18L20 14L14 18L7 13.5L20 5Z" fill="#003DA5"/><path d="M20 35L7 26.5L14 22L20 26L26 22L33 26.5L20 35Z" fill="#003DA5"/><path d="M7 18.2L12.5 21.8L20 16.8L27.5 21.8L33 18.2V22.2L27.5 25.8L20 20.8L12.5 25.8L7 22.2V18.2Z" fill="#003DA5"/></svg>';
+    } else if (b.brand === 'mp') {
+      inner = '<svg width="24" height="24" viewBox="0 0 40 40" fill="none"><ellipse cx="20" cy="20" rx="15" ry="11.5" stroke="#fff" stroke-width="2.5"/><path d="M11 20.5L15.5 16L20 19.5L24.5 16L29 20.5" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M14.5 22.5L18 25.5C19.1 26.4 20.9 26.4 22 25.5L25.5 22.5" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+    } else if (b.brand === 'picpay') {
+      inner = '<svg width="22" height="22" viewBox="0 0 40 40" fill="none"><path d="M12 31V11C12 9.9 12.9 9 14 9H22.5C27.2 9 31 12.8 31 17.5C31 22.2 27.2 26 22.5 26H17" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><rect x="20.5" y="13.5" width="6" height="6" rx="1.5" fill="#fff"/></svg>';
+    } else {
+      var initials = String(b.name || 'B').slice(0, 2).toUpperCase();
+      inner = '<span style="color:#fff;font-size:12px;font-weight:800;">' + esc(initials) + '</span>';
+    }
+    var pj = b.isPJ ? '<span class="pj-badge">PJ</span>' : '';
+    return '<div class="bank-logo ' + (small ? 'sm' : '') + '" style="background:' + esc(bg) + '">' + inner + pj + '</div>';
+  }
+
+  function calc() {
+    var saldoUnificado = 0;
+    var invoiceByBank = {};
+    var expensesByBank = {};
+    state.banks.forEach(function(b) {
+      saldoUnificado += Number(b.balance) || 0;
+      invoiceByBank[b.name] = 0;
+      expensesByBank[b.name] = 0;
+    });
+
+    var totalCaixinhas = 0;
+    state.goals.forEach(function(g) { totalCaixinhas += Number(g.current) || 0; });
+    var saldoLivre = saldoUnificado - totalCaixinhas;
+
+    var entradas = 0, saidas = 0;
+    var byMethod = { Pix: 0, 'Débito': 0, 'Crédito': 0 };
+    var byCategory = {};
+
+    state.transactions.forEach(function(tx) {
+      var amt = Number(tx.amount) || 0;
+      if (tx.type === 'Receita') {
+        entradas += amt;
+      } else {
+        saidas += amt;
+        if (byMethod[tx.method] !== undefined) byMethod[tx.method] += amt;
+        byCategory[tx.category] = (byCategory[tx.category] || 0) + amt;
+        expensesByBank[tx.bank] = (expensesByBank[tx.bank] || 0) + amt;
+        if (tx.method === 'Crédito') {
+          invoiceByBank[tx.bank] = (invoiceByBank[tx.bank] || 0) + amt;
+        }
+      }
+    });
+
+    return {
+      saldoUnificado: saldoUnificado,
+      totalCaixinhas: totalCaixinhas,
+      saldoLivre: saldoLivre,
+      entradas: entradas,
+      saidas: saidas,
+      byMethod: byMethod,
+      byCategory: byCategory,
+      invoiceByBank: invoiceByBank,
+      expensesByBank: expensesByBank
+    };
+  }
+
+  function renderEyeIcon() {
+    var btn = document.getElementById('btn-eye');
+    if (!btn) return;
+    if (state.hideValues) {
+      btn.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"/><path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"/><path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61"/><line x1="2" x2="22" y1="2" y2="22"/></svg>';
+    } else {
+      btn.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>';
+    }
+  }
+
+  function txRowHTML(tx) {
+    var isInc = tx.type === 'Receita';
+    var bank = getBankByName(tx.bank);
+    return '<div class="row-item">' +
+      '<div class="row-left">' +
+        bankLogoHTML(bank, true) +
+        '<div class="row-text">' +
+          '<div class="row-title">' + esc(tx.desc) + '</div>' +
+          '<div class="row-meta">' + esc(tx.bank) + ' • ' + esc(tx.method) + ' • ' + esc(tx.category) + ' • ' + fmtDate(tx.date) + '</div>' +
+        '</div>' +
+      '</div>' +
+      '<div class="row-right">' +
+        '<span class="' + (isInc ? 'amount-pos' : 'amount-neg') + '">' + (isInc ? '+' : '-') + ' ' + fmtBRL(tx.amount) + '</span>' +
+        '<button type="button" class="btn-icon-sm" onclick="window.__mb.deleteTx(' + tx.id + ')" title="Excluir">' +
+          '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>' +
+        '</button>' +
+      '</div>' +
+    '</div>';
+  }
+
+  function renderAll() {
+    var c = calc();
+    renderEyeIcon();
+    populateSelects();
+
+    // Home
+    document.getElementById('hero-saldo-livre').textContent = fmtBRL(c.saldoLivre);
+    document.getElementById('hero-caixinhas').textContent = fmtBRL(c.totalCaixinhas);
+    document.getElementById('hero-saldo-unificado').textContent = fmtBRL(c.saldoUnificado);
+
+    var chips = [
+      { label: 'Entradas', val: c.entradas, dot: '#34B38A' },
+      { label: 'Saídas', val: c.saidas, dot: '#E55B73' },
+      { label: 'Pix', val: c.byMethod.Pix, dot: '#6EE7B7' },
+      { label: 'Débito', val: c.byMethod['Débito'], dot: '#60A5FA' },
+      { label: 'Crédito', val: c.byMethod['Crédito'], dot: '#FBBF24' }
+    ];
+    document.getElementById('home-summary-chips').innerHTML = chips.map(function(ch) {
+      return '<div class="summary-chip">' +
+        '<div class="chip-label"><span class="chip-dot" style="background:' + ch.dot + '"></span>' + ch.label + '</div>' +
+        '<div class="chip-value">' + fmtBRL(ch.val) + '</div>' +
+      '</div>';
+    }).join('');
+
+    // Home Invoices
+    var invEl = document.getElementById('home-invoices');
+    if (state.banks.length === 0) {
+      invEl.innerHTML = '<div class="empty-state">Nenhum banco cadastrado.</div>';
+    } else {
+      invEl.innerHTML = state.banks.map(function(b) {
+        var inv = c.invoiceByBank[b.name] || 0;
+        return '<div class="row-item">' +
+          '<div class="row-left">' +
+            bankLogoHTML(b, true) +
+            '<div class="row-text"><div class="row-title">' + esc(b.name) + '</div><div class="row-meta">Fatura atual</div></div>' +
+          '</div>' +
+          '<div class="row-right"><span class="' + (inv > 0 ? 'amount-inv' : 'row-meta') + '">' + fmtBRL(inv) + '</span></div>' +
+        '</div>';
+      }).join('');
+    }
+
+    // Home Caixinhas
+    var hcEl = document.getElementById('home-caixinhas');
+    if (state.goals.length === 0) {
+      hcEl.innerHTML = '<div class="empty-state">Nenhuma caixinha criada ainda.</div>';
+    } else {
+      hcEl.innerHTML = state.goals.slice(0, 3).map(function(g) {
+        var pct = Math.min(100, Math.round(((Number(g.current) || 0) / (Number(g.target) || 1)) * 100));
+        return '<div class="progress-wrap">' +
+          '<div class="progress-top"><span style="font-weight:600;">' + esc(g.name) + '</span><span style="color:var(--sage-dark);font-weight:700;">' + pct + '%</span></div>' +
+          '<div class="progress-track"><div class="progress-fill" style="width:' + pct + '%"></div></div>' +
+          '<div class="progress-top" style="margin-top:4px;margin-bottom:0;color:var(--ink-subtle);font-size:11px;"><span>' + fmtBRL(g.current) + '</span><span>Meta: ' + fmtBRL(g.target) + '</span></div>' +
+        '</div>';
+      }).join('');
+    }
+
+    // Home Recent
+    var sorted = state.transactions.slice().sort(function(a, b) {
+      return String(b.date || '').localeCompare(String(a.date || '')) || (b.id - a.id);
+    });
+    var hrEl = document.getElementById('home-recent');
+    hrEl.innerHTML = sorted.length
+      ? sorted.slice(0, 5).map(txRowHTML).join('')
+      : '<div class="empty-state">Nenhum lançamento ainda. Clique em + para adicionar.</div>';
+
+    renderExtrato();
+    renderCharts(c);
+    renderListsAndGoals(c);
+    renderBanks(c);
+  }
+
+  function populateSelects() {
+    var txBank = document.getElementById('tx-bank');
+    var fBank = document.getElementById('filter-bank');
+    var prevFilter = fBank.value || 'Todos';
+    txBank.innerHTML = state.banks.map(function(b) {
+      return '<option value="' + esc(b.name) + '">' + esc(b.name) + '</option>';
+    }).join('');
+    fBank.innerHTML = '<option value="Todos">Todos bancos</option>' + state.banks.map(function(b) {
+      return '<option value="' + esc(b.name) + '">' + esc(b.name) + '</option>';
+    }).join('');
+    fBank.value = prevFilter;
+  }
+
+  function renderExtrato() {
+    var q = (document.getElementById('filter-search').value || '').trim().toLowerCase();
+    var fb = document.getElementById('filter-bank').value;
+    var ft = document.getElementById('filter-type').value;
+    var fm = document.getElementById('filter-method').value;
+
+    var list = state.transactions.filter(function(tx) {
+      var matchQ = !q || tx.desc.toLowerCase().indexOf(q) !== -1 || tx.category.toLowerCase().indexOf(q) !== -1 || tx.bank.toLowerCase().indexOf(q) !== -1;
+      var matchB = fb === 'Todos' || tx.bank === fb;
+      var matchT = ft === 'Todos' || tx.type === ft;
+      var matchM = fm === 'Todos' || tx.method === fm;
+      return matchQ && matchB && matchT && matchM;
+    }).sort(function(a, b) {
+      return String(b.date || '').localeCompare(String(a.date || '')) || (b.id - a.id);
+    });
+
+    document.getElementById('extrato-list').innerHTML = list.length
+      ? list.map(txRowHTML).join('')
+      : '<div class="empty-state">Nenhum lançamento encontrado.</div>';
+  }
+
+  function renderCharts(c) {
+    // 1. Pure SVG Donut Chart (Despesas por Categoria)
+    var palette = ['#34B38A', '#8B74E8', '#F59E0B', '#3B82F6', '#F43F5E', '#14B8A6', '#A855F7', '#94A3B8'];
+    var cats = Object.keys(c.byCategory).map(function(k) {
+      return { label: k, val: c.byCategory[k] };
+    }).sort(function(a, b) { return b.val - a.val; });
+
+    var totalCat = cats.reduce(function(s, it) { return s + it.val; }, 0);
+    var r = 62, circ = 2 * Math.PI * r, offset = 0;
+    var svgSlices = '';
+    var legend = '';
+
+    if (totalCat <= 0) {
+      svgSlices = '<circle cx="80" cy="80" r="' + r + '" fill="none" stroke="rgba(45,42,50,0.08)" stroke-width="22"/>';
+      legend = '<div class="empty-state">Sem despesas registradas ainda.</div>';
+    } else {
+      cats.forEach(function(it, idx) {
+        var col = palette[idx % palette.length];
+        var frac = it.val / totalCat;
+        var dash = frac * circ;
+        svgSlices += '<circle cx="80" cy="80" r="' + r + '" fill="none" stroke="' + col + '" stroke-width="22" stroke-dasharray="' + dash.toFixed(2) + ' ' + circ.toFixed(2) + '" stroke-dashoffset="-' + offset.toFixed(2) + '" transform="rotate(-90 80 80)"/>';
+        offset += dash;
+        var pct = Math.round(frac * 100);
+        legend += '<div class="legend-row">' +
+          '<span class="legend-left"><span class="legend-swatch" style="background:' + col + '"></span>' + esc(it.label) + '</span>' +
+          '<span style="font-weight:700;">' + fmtBRL(it.val) + ' <span style="color:var(--ink-subtle);font-weight:500;">(' + pct + '%)</span></span>' +
+        '</div>';
+      });
+    }
+
+    document.getElementById('chart-donut-wrap').innerHTML =
+      '<svg width="160" height="160" viewBox="0 0 160 160" style="flex-shrink:0;">' +
+        svgSlices +
+        '<text x="80" y="76" text-anchor="middle" font-size="11" fill="#6E6A75">Total</text>' +
+        '<text x="80" y="94" text-anchor="middle" font-size="13" font-weight="800" fill="#2D2A32">' + esc(fmtBRL(totalCat)) + '</text>' +
+      '</svg>' +
+      '<div class="legend-list">' + legend + '</div>';
+
+    // 2. Bar Chart: Gastos por Banco
+    var maxBank = Math.max.apply(null, state.banks.map(function(b) { return c.expensesByBank[b.name] || 0; }).concat([1]));
+    document.getElementById('chart-banks-wrap').innerHTML = state.banks.map(function(b) {
+      var val = c.expensesByBank[b.name] || 0;
+      var pct = Math.round((val / maxBank) * 100);
+      return '<div class="progress-wrap">' +
+        '<div class="progress-top"><span style="font-weight:600;">' + esc(b.name) + '</span><span style="font-weight:700;">' + fmtBRL(val) + '</span></div>' +
+        '<div class="progress-track"><div class="progress-fill" style="width:' + pct + '%;background:' + esc(b.logoBg || '#34B38A') + ';"></div></div>' +
+      '</div>';
+    }).join('');
+
+    // 3. Entradas vs Saídas
+    var maxFlow = Math.max(c.entradas, c.saidas, 1);
+    document.getElementById('chart-flow-wrap').innerHTML =
+      '<div class="progress-wrap"><div class="progress-top"><span style="font-weight:600;">Entradas</span><span style="font-weight:700;color:var(--sage-dark);">' + fmtBRL(c.entradas) + '</span></div><div class="progress-track"><div class="progress-fill" style="width:' + Math.round((c.entradas / maxFlow) * 100) + '%;background:#34B38A;"></div></div></div>' +
+      '<div class="progress-wrap"><div class="progress-top"><span style="font-weight:600;">Saídas</span><span style="font-weight:700;color:var(--rose);">' + fmtBRL(c.saidas) + '</span></div><div class="progress-track"><div class="progress-fill" style="width:' + Math.round((c.saidas / maxFlow) * 100) + '%;background:#E55B73;"></div></div></div>';
+
+    // 4. Métodos
+    var totalM = (c.byMethod.Pix + c.byMethod['Débito'] + c.byMethod['Crédito']) || 1;
+    var methods = [
+      { label: 'Pix', val: c.byMethod.Pix, col: '#34B38A' },
+      { label: 'Débito', val: c.byMethod['Débito'], col: '#60A5FA' },
+      { label: 'Crédito', val: c.byMethod['Crédito'], col: '#FBBF24' }
+    ];
+    document.getElementById('chart-methods-wrap').innerHTML = methods.map(function(m) {
+      var pct = Math.round((m.val / totalM) * 100);
+      return '<div class="progress-wrap"><div class="progress-top"><span style="font-weight:600;">' + m.label + '</span><span style="font-weight:700;">' + fmtBRL(m.val) + ' <span style="color:var(--ink-subtle);font-weight:500;">(' + pct + '%)</span></span></div><div class="progress-track"><div class="progress-fill" style="width:' + pct + '%;background:' + m.col + ';"></div></div></div>';
+    }).join('');
+  }
+
+  function renderListsAndGoals(c) {
+    document.getElementById('goals-total-label').textContent = fmtBRL(c.totalCaixinhas);
+    var gEl = document.getElementById('goals-list');
+    if (!state.goals.length) {
+      gEl.innerHTML = '<div class="empty-state">Nenhuma caixinha criada.</div>';
+    } else {
+      gEl.innerHTML = state.goals.map(function(g) {
+        var pct = Math.min(100, Math.round(((Number(g.current) || 0) / (Number(g.target) || 1)) * 100));
+        var falta = Math.max(0, (Number(g.target) || 0) - (Number(g.current) || 0));
+        return '<div class="goal-card">' +
+          '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">' +
+            '<div><div style="font-size:14px;font-weight:700;">' + esc(g.name) + '</div><div style="font-size:11px;color:var(--ink-subtle);">Faltam ' + fmtBRL(falta) + '</div></div>' +
+            '<div style="display:flex;align-items:center;gap:6px;">' +
+              '<span style="font-size:11px;font-weight:700;color:var(--sage-dark);background:var(--sage-soft);padding:3px 8px;border-radius:999px;">' + pct + '%</span>' +
+              '<button type="button" class="btn-icon-sm" onclick="window.__mb.deleteGoal(' + g.id + ')" title="Excluir"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/></svg></button>' +
+            '</div>' +
+          '</div>' +
+          '<div class="progress-track"><div class="progress-fill" style="width:' + pct + '%"></div></div>' +
+          '<div class="progress-top" style="margin-top:5px;font-size:11px;"><strong>' + fmtBRL(g.current) + '</strong><span style="color:var(--ink-subtle);">Meta: ' + fmtBRL(g.target) + '</span></div>' +
+          '<div class="goal-actions">' +
+            '<button type="button" class="btn-primary" onclick="window.__mb.openGoalMove(' + g.id + ',\'deposit\')">Guardar +</button>' +
+            '<button type="button" class="btn-soft" onclick="window.__mb.openGoalMove(' + g.id + ',\'withdraw\')">Resgatar -</button>' +
+          '</div>' +
+        '</div>';
+      }).join('');
+    }
+
+    var lEl = document.getElementById('custom-lists');
+    if (!state.lists.length) {
+      lEl.innerHTML = '<div class="empty-state">Nenhuma lista criada.</div>';
+    } else {
+      lEl.innerHTML = state.lists.map(function(list) {
+        var total = list.items.reduce(function(s, it) { return s + (Number(it.amount) || 0); }, 0);
+        var done = list.items.filter(function(it) { return it.done; }).reduce(function(s, it) { return s + (Number(it.amount) || 0); }, 0);
+        var itemsHtml = list.items.length ? list.items.map(function(it) {
+          return '<div class="checklist-item">' +
+            '<div class="checklist-label" onclick="window.__mb.toggleListItem(' + list.id + ',' + it.id + ')">' +
+              '<span class="check-box ' + (it.done ? 'checked' : '') + '">' + (it.done ? '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>' : '') + '</span>' +
+              '<span class="' + (it.done ? 'line-through' : '') + '">' + esc(it.name) + '</span>' +
+            '</div>' +
+            '<div style="display:flex;align-items:center;gap:6px;">' +
+              '<span style="font-size:12px;font-weight:700;" class="' + (it.done ? 'line-through' : '') + '">' + fmtBRL(it.amount) + '</span>' +
+              '<button type="button" class="btn-icon-sm" onclick="window.__mb.deleteListItem(' + list.id + ',' + it.id + ')"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>' +
+            '</div>' +
+          '</div>';
+        }).join('') : '<div class="empty-state" style="padding:10px;">Lista vazia.</div>';
+
+        return '<div class="goal-card">' +
+          '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">' +
+            '<div><div style="font-size:14px;font-weight:700;">' + esc(list.name) + '</div><div style="font-size:11px;color:var(--ink-subtle);">Pago: ' + fmtBRL(done) + ' • Total: ' + fmtBRL(total) + '</div></div>' +
+            '<button type="button" class="btn-icon-sm" onclick="window.__mb.deleteList(' + list.id + ')"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/></svg></button>' +
+          '</div>' +
+          itemsHtml +
+          '<button type="button" class="btn-soft" style="width:100%;margin-top:8px;" onclick="window.__mb.openListItemModal(' + list.id + ')">+ Adicionar item</button>' +
+        '</div>';
+      }).join('');
+    }
+  }
+
+  function renderBanks(c) {
+    var el = document.getElementById('banks-list');
+    el.innerHTML = state.banks.map(function(b) {
+      var inv = c.invoiceByBank[b.name] || 0;
+      return '<div class="bank-card">' +
+        '<div class="bank-card-top">' +
+          '<div class="row-left">' +
+            bankLogoHTML(b, false) +
+            '<div class="row-text"><div class="row-title" style="font-size:15px;">' + esc(b.name) + '</div><div class="row-meta">' + (b.isPJ ? 'Conta Pessoa Jurídica' : 'Conta e cartão') + '</div></div>' +
+          '</div>' +
+          '<button type="button" class="btn-icon-sm" onclick="window.__mb.deleteBank(\'' + esc(b.id) + '\')" title="Excluir"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/></svg></button>' +
+        '</div>' +
+        '<div class="bank-stats">' +
+          '<div><div style="font-size:11px;color:var(--ink-subtle);">Saldo</div><div style="font-size:15px;font-weight:700;">' + fmtBRL(b.balance) + '</div></div>' +
+          '<div><div style="font-size:11px;color:var(--ink-subtle);">Fatura aberta</div><div style="font-size:15px;font-weight:700;color:' + (inv > 0 ? 'var(--amber)' : 'var(--ink)') + ';">' + fmtBRL(inv) + '</div></div>' +
+        '</div>' +
+        '<div class="bank-actions">' +
+          '<button type="button" class="btn-soft" style="flex:1;" onclick="window.__mb.openEditBank(\'' + esc(b.id) + '\')">Editar saldo</button>' +
+          '<button type="button" class="btn-primary" style="flex:1;' + (inv <= 0 ? 'opacity:0.45;' : '') + '" ' + (inv <= 0 ? 'disabled' : '') + ' onclick="window.__mb.payInvoice(\'' + esc(b.id) + '\')">Pagar fatura</button>' +
+        '</div>' +
+      '</div>';
+    }).join('');
+  }
+
+  // Navigation & Modals
+  window.switchTab = function(tab) {
+    currentTab = tab;
+    var panes = document.querySelectorAll('.tab-pane');
+    for (var i = 0; i < panes.length; i++) panes[i].classList.remove('active');
+    var target = document.getElementById('tab-' + tab);
+    if (target) target.classList.add('active');
+
+    var btns = document.querySelectorAll('.nav-btn');
+    for (var j = 0; j < btns.length; j++) {
+      btns[j].classList.toggle('active', btns[j].getAttribute('data-tab') === tab);
+    }
+    window.scrollTo(0, 0);
+  };
+
+  window.openModal = function(id) {
+    var m = document.getElementById(id);
+    if (m) m.classList.add('open');
+  };
+  window.closeModal = function(id) {
+    var m = document.getElementById(id);
+    if (m) m.classList.remove('open');
+  };
+
+  window.toggleHideValues = function() {
+    state.hideValues = !state.hideValues;
+    saveState(true);
+    renderAll();
+  };
+
+  window.setTxType = function(type) {
+    document.getElementById('tx-type').value = type;
+    document.getElementById('seg-exp').className = 'seg-btn ' + (type === 'Despesa' ? 'active-exp' : '');
+    document.getElementById('seg-inc').className = 'seg-btn ' + (type === 'Receita' ? 'active-inc' : '');
+  };
+
+  window.openTxModal = function() {
+    if (!state.banks.length) { toast('Adicione um banco primeiro.', 'err'); return; }
+    document.getElementById('tx-desc').value = '';
+    document.getElementById('tx-amount').value = '';
+    document.getElementById('tx-date').value = getTodayISO();
+    setTxType('Despesa');
+    openModal('modal-tx');
+  };
+
+  window.submitTx = function(e) {
+    e.preventDefault();
+    var desc = document.getElementById('tx-desc').value.trim();
+    var amount = parseFloat(document.getElementById('tx-amount').value);
+    var date = document.getElementById('tx-date').value || getTodayISO();
+    var bankName = document.getElementById('tx-bank').value;
+    var method = document.getElementById('tx-method').value;
+    var category = document.getElementById('tx-category').value;
+    var type = document.getElementById('tx-type').value;
+    if (!desc || isNaN(amount) || amount <= 0) return;
+
+    state.transactions.unshift({ id: Date.now(), desc: desc, amount: amount, type: type, method: method, bank: bankName, category: category, date: date });
+    var bank = getBankByName(bankName);
+    if (bank && bank.id) {
+      if (type === 'Receita') bank.balance += amount;
+      else if (method !== 'Crédito') bank.balance -= amount;
+    }
+    saveState();
+    renderAll();
+    closeModal('modal-tx');
+    toast(type + ' salva!', 'ok');
+  };
+
+  window.openAddBankModal = function() {
+    document.getElementById('new-bank-name').value = '';
+    document.getElementById('new-bank-bal').value = '0';
+    openModal('modal-add-bank');
+  };
+  window.submitAddBank = function(e) {
+    e.preventDefault();
+    var name = document.getElementById('new-bank-name').value.trim();
+    var bal = parseFloat(document.getElementById('new-bank-bal').value) || 0;
+    var col = document.getElementById('new-bank-color').value || '#34B38A';
+    if (!name) return;
+    state.banks.push({ id: 'b_' + Date.now(), name: name, brand: 'generic', isPJ: name.toLowerCase().indexOf('pj') !== -1, logoBg: col, balance: bal });
+    saveState();
+    renderAll();
+    closeModal('modal-add-bank');
+    toast('Banco adicionado!', 'ok');
+  };
+
+  window.submitEditBank = function(e) {
+    e.preventDefault();
+    var id = document.getElementById('edit-bank-id').value;
+    var val = parseFloat(document.getElementById('edit-bank-val').value);
+    if (isNaN(val)) return;
+    for (var i = 0; i < state.banks.length; i++) {
+      if (state.banks[i].id === id) state.banks[i].balance = val;
+    }
+    saveState();
+    renderAll();
+    closeModal('modal-edit-bank');
+    toast('Saldo atualizado!', 'ok');
+  };
+
+  window.openGoalModal = function() {
+    document.getElementById('goal-name').value = '';
+    document.getElementById('goal-target').value = '';
+    document.getElementById('goal-current').value = '0';
+    openModal('modal-goal');
+  };
+  window.submitNewGoal = function(e) {
+    e.preventDefault();
+    var name = document.getElementById('goal-name').value.trim();
+    var target = parseFloat(document.getElementById('goal-target').value);
+    var cur = parseFloat(document.getElementById('goal-current').value) || 0;
+    if (!name || isNaN(target) || target <= 0) return;
+    state.goals.push({ id: Date.now(), name: name, target: target, current: cur });
+    saveState();
+    renderAll();
+    closeModal('modal-goal');
+    toast('Caixinha criada!', 'ok');
+  };
+  window.submitGoalMove = function(e) {
+    e.preventDefault();
+    var id = parseInt(document.getElementById('goal-move-id').value, 10);
+    var mode = document.getElementById('goal-move-mode').value;
+    var val = parseFloat(document.getElementById('goal-move-val').value);
+    if (isNaN(val) || val <= 0) return;
+    for (var i = 0; i < state.goals.length; i++) {
+      if (state.goals[i].id === id) {
+        if (mode === 'deposit') { state.goals[i].current += val; toast('Valor guardado!', 'ok'); }
+        else {
+          if (val > state.goals[i].current) { toast('Valor maior que o saldo da caixinha.', 'err'); return; }
+          state.goals[i].current -= val;
+          toast('Valor resgatado!', 'ok');
+        }
+      }
+    }
+    saveState();
+    renderAll();
+    closeModal('modal-goal-move');
+  };
+
+  window.openListModal = function() {
+    document.getElementById('new-list-name').value = '';
+    openModal('modal-list');
+  };
+  window.submitNewList = function(e) {
+    e.preventDefault();
+    var name = document.getElementById('new-list-name').value.trim();
+    if (!name) return;
+    state.lists.push({ id: Date.now(), name: name, items: [] });
+    saveState();
+    renderAll();
+    closeModal('modal-list');
+    toast('Lista criada!', 'ok');
+  };
+  window.submitListItem = function(e) {
+    e.preventDefault();
+    var lid = parseInt(document.getElementById('item-list-id').value, 10);
+    var name = document.getElementById('item-name').value.trim();
+    var val = parseFloat(document.getElementById('item-val').value);
+    if (!name || isNaN(val) || val <= 0) return;
+    for (var i = 0; i < state.lists.length; i++) {
+      if (state.lists[i].id === lid) state.lists[i].items.push({ id: Date.now(), name: name, amount: val, done: false });
+    }
+    saveState();
+    renderAll();
+    closeModal('modal-list-item');
+    toast('Item adicionado!', 'ok');
+  };
+
+  // Cloud Sync (Google Sheets)
+  function getSheetsUrl() { return (safeGet(SHEETS_URL_KEY) || '').trim(); }
+  function isAutoSync() { var v = safeGet(AUTO_SYNC_KEY); return v === null ? true : v === 'true'; }
+
+  function setCloudUI(mode, text) {
+    var dot = document.getElementById('cloud-dot');
+    var lbl = document.getElementById('cloud-label');
+    var svg = document.getElementById('cloud-refresh-svg');
+    var det = document.getElementById('cloud-status-detail');
+    if (dot) dot.className = 'cloud-dot ' + (mode === 'ok' ? 'ok' : mode === 'syncing' ? 'syncing' : mode === 'err' ? 'err' : '');
+    if (lbl) lbl.textContent = mode === 'ok' ? 'Nuvem' : mode === 'syncing' ? 'Sync...' : mode === 'err' ? 'Erro' : 'Local';
+    if (svg) svg.className.baseVal = mode === 'syncing' ? 'spin' : '';
+    if (det) det.textContent = 'Status: ' + text;
+  }
+
+  window.saveSheetsUrl = function() {
+    var url = (document.getElementById('sheets-url').value || '').trim();
+    if (!url) {
+      safeSet(SHEETS_URL_KEY, '');
+      setCloudUI('local', 'salvo apenas localmente.');
+      toast('URL removida.', 'ok');
+      return;
+    }
+    safeSet(SHEETS_URL_KEY, url);
+    safeSet(AUTO_SYNC_KEY, 'true');
+    document.getElementById('auto-sync-toggle').checked = true;
+    setCloudUI('ok', 'URL salva! Clique em Enviar Tudo.');
+    toast('URL salva com sucesso!', 'ok');
+  };
+
+  window.toggleAutoSync = function(checked) {
+    safeSet(AUTO_SYNC_KEY, checked ? 'true' : 'false');
+    toast(checked ? 'Sync automática ativada.' : 'Sync automática pausada.', 'ok');
+  };
+
+  function scheduleCloudPush() {
+    if (!getSheetsUrl() || !isAutoSync()) return;
+    clearTimeout(syncTimer);
+    setCloudUI('syncing', 'enviando para planilha...');
+    syncTimer = setTimeout(function() { pushToCloud(false); }, 1200);
+  }
+
+  window.pushToCloud = function(showMsg) {
+    var url = getSheetsUrl();
+    if (!url) { if (showMsg) toast('Cole a URL /exec primeiro.', 'err'); return; }
+    setCloudUI('syncing', 'enviando dados...');
+    var nowIso = new Date().toISOString();
+    state.updatedAt = nowIso;
+    fetch(url, {
+      method: 'POST',
+      mode: 'no-cors',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({ action: 'save_state', state: state, updatedAt: nowIso })
+    }).then(function() {
+      var t = new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+      setCloudUI('ok', 'sincronizado às ' + t);
+      if (showMsg) toast('Enviado para a planilha!', 'ok');
+    }).catch(function() {
+      setCloudUI('err', 'falha ao enviar.');
+      if (showMsg) toast('Erro ao enviar para nuvem.', 'err');
+    });
+  };
+
+  window.manualCloudPull = function() {
+    var url = getSheetsUrl();
+    if (!url) { switchTab('bancos'); toast('Configure a URL do Google Sheets.', 'err'); return; }
+    setCloudUI('syncing', 'baixando da planilha...');
+    fetch(url + '?t=' + Date.now()).then(function(res) { return res.json(); }).then(function(data) {
+      if (data && data.status === 'ok' && data.state && Array.isArray(data.state.banks)) {
+        state = data.state;
+        safeSet(STORAGE_KEY, JSON.stringify(state));
+        renderAll();
+        var t = new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+        setCloudUI('ok', 'baixado às ' + t);
+        toast('Dados atualizados da nuvem!', 'ok');
+      } else {
+        setCloudUI('ok', 'planilha conectada (vazia).');
+        toast('Planilha ainda vazia. Envie os dados.', 'ok');
+      }
+    }).catch(function() {
+      setCloudUI('err', 'erro ao ler planilha.');
+      toast('Falha ao baixar da nuvem.', 'err');
+    });
+  };
+
+  window.copyScriptCode = function() {
+    var text = document.getElementById('script-code').textContent;
+    var ta = document.createElement('textarea');
+    ta.value = text;
+    document.body.appendChild(ta);
+    ta.select();
+    try { document.execCommand('copy'); toast('Código copiado!', 'ok'); } catch (e) { toast('Copie o código manualmente.', 'err'); }
+    document.body.removeChild(ta);
+  };
+
+  window.exportBackup = function() {
+    var blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'MeuBolso_Backup_' + getTodayISO() + '.json';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    toast('Backup JSON exportado!', 'ok');
+  };
+
+  window.importBackup = function(e) {
+    var file = e.target.files[0];
+    if (!file) return;
+    var reader = new FileReader();
+    reader.onload = function(ev) {
+      try {
+        var parsed = JSON.parse(ev.target.result);
+        if (parsed && Array.isArray(parsed.banks)) {
+          state = parsed;
+          saveState();
+          renderAll();
+          toast('Backup importado!', 'ok');
+        } else { toast('Arquivo inválido.', 'err'); }
+      } catch (err) { toast('Erro ao ler JSON.', 'err'); }
+    };
+    reader.readAsText(file);
+    e.target.value = '';
+  };
+
+  window.openResetConfirm = function() { openModal('modal-confirm'); };
+  window.confirmReset = function() {
+    state = getDefaultState();
+    saveState();
+    renderAll();
+    closeModal('modal-confirm');
+    toast('Dados iniciais restaurados.', 'ok');
+  };
+
+  window.renderExtrato = renderExtrato;
+
+  // Exposed inline handlers
+  window.__mb = {
+    deleteTx: function(id) {
+      var idx = -1;
+      for (var i = 0; i < state.transactions.length; i++) {
+        if (state.transactions[i].id === id) { idx = i; break; }
+      }
+      if (idx === -1) return;
+      var tx = state.transactions[idx];
+      var bank = getBankByName(tx.bank);
+      if (bank && bank.id) {
+        if (tx.type === 'Receita') bank.balance -= Number(tx.amount) || 0;
+        else if (tx.method !== 'Crédito') bank.balance += Number(tx.amount) || 0;
+      }
+      state.transactions.splice(idx, 1);
+      saveState();
+      renderAll();
+      toast('Lançamento excluído.', 'ok');
+    },
+    openEditBank: function(id) {
+      var b = state.banks.find(function(x) { return x.id === id; });
+      if (!b) return;
+      document.getElementById('edit-bank-id').value = b.id;
+      document.getElementById('edit-bank-name').textContent = b.name;
+      document.getElementById('edit-bank-val').value = Number(b.balance).toFixed(2);
+      openModal('modal-edit-bank');
+    },
+    payInvoice: function(id) {
+      var b = state.banks.find(function(x) { return x.id === id; });
+      if (!b) return;
+      var c = calc();
+      var inv = c.invoiceByBank[b.name] || 0;
+      if (inv <= 0) return;
+      b.balance -= inv;
+      state.transactions = state.transactions.filter(function(tx) {
+        return !(tx.bank === b.name && tx.type === 'Despesa' && tx.method === 'Crédito');
+      });
+      state.transactions.unshift({
+        id: Date.now(), desc: 'Pagamento fatura ' + b.name, amount: inv, type: 'Despesa', method: 'Débito', bank: b.name, category: 'Outros', date: getTodayISO()
+      });
+      saveState();
+      renderAll();
+      toast('Fatura paga com sucesso!', 'ok');
+    },
+    deleteBank: function(id) {
+      state.banks = state.banks.filter(function(b) { return b.id !== id; });
+      saveState();
+      renderAll();
+      toast('Banco removido.', 'ok');
+    },
+    openGoalMove: function(id, mode) {
+      var g = state.goals.find(function(x) { return x.id === id; });
+      if (!g) return;
+      document.getElementById('goal-move-id').value = id;
+      document.getElementById('goal-move-mode').value = mode;
+      document.getElementById('goal-move-val').value = '';
+      document.getElementById('goal-move-title').textContent = mode === 'deposit' ? 'Guardar em ' + g.name : 'Resgatar de ' + g.name;
+      document.getElementById('goal-move-sub').textContent = 'Saldo atual da caixinha: ' + fmtBRL(g.current);
+      openModal('modal-goal-move');
+    },
+    deleteGoal: function(id) {
+      state.goals = state.goals.filter(function(g) { return g.id !== id; });
+      saveState();
+      renderAll();
+      toast('Caixinha removida.', 'ok');
+    },
+    deleteList: function(id) {
+      state.lists = state.lists.filter(function(l) { return l.id !== id; });
+      saveState();
+      renderAll();
+    },
+    openListItemModal: function(lid) {
+      document.getElementById('item-list-id').value = lid;
+      document.getElementById('item-name').value = '';
+      document.getElementById('item-val').value = '';
+      openModal('modal-list-item');
+    },
+    toggleListItem: function(lid, iid) {
+      var l = state.lists.find(function(x) { return x.id === lid; });
+      if (!l) return;
+      var it = l.items.find(function(x) { return x.id === iid; });
+      if (!it) return;
+      it.done = !it.done;
+      saveState();
+      renderAll();
+    },
+    deleteListItem: function(lid, iid) {
+      var l = state.lists.find(function(x) { return x.id === lid; });
+      if (!l) return;
+      l.items = l.items.filter(function(x) { return x.id !== iid; });
+      saveState();
+      renderAll();
+    }
+  };
+
+  function init() {
+    var savedUrl = getSheetsUrl();
+    var urlInput = document.getElementById('sheets-url');
+    var toggle = document.getElementById('auto-sync-toggle');
+    if (urlInput) urlInput.value = savedUrl;
+    if (toggle) toggle.checked = isAutoSync();
+    if (savedUrl) setCloudUI('ok', 'URL configurada.');
+    else setCloudUI('local', 'salvo localmente neste aparelho.');
+    renderAll();
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init);
+  } else {
+    init();
+  }
+})();
+</script>
+<script>
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('./sw.js').catch(() => {});
+    });
+  }
+</script>
+</body>
+</html>
