@@ -919,6 +919,17 @@
         <div id="home-invoices"></div>
       </div>
 
+      <div class="glass-card" id="home-future-card" style="display:none;">
+        <div class="card-header">
+          <div class="card-title">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#D98A2B" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="4" rx="2"/><line x1="16" x2="16" y1="2" y2="6"/><line x1="8" x2="8" y1="2" y2="6"/><line x1="3" x2="21" y1="10" y2="10"/></svg>
+            Faturas Futuras (Parcelas)
+          </div>
+          <span class="card-link" id="home-future-total" style="color:var(--amber);">R$ 0,00</span>
+        </div>
+        <div id="home-future-invoices"></div>
+      </div>
+
       <div class="glass-card">
         <div class="card-header">
           <div class="card-title">
@@ -1179,7 +1190,7 @@
         <div class="grid-2">
           <div class="field">
             <label>Valor (R$)</label>
-            <input type="number" step="0.01" min="0.01" id="tx-amount" class="input" required placeholder="0,00">
+            <input type="number" step="0.01" min="0.01" id="tx-amount" class="input" required placeholder="0,00" oninput="updateInstallmentUI()">
           </div>
           <div class="field">
             <label>Data</label>
@@ -1193,12 +1204,32 @@
           </div>
           <div class="field">
             <label>Método</label>
-            <select id="tx-method" class="select">
+            <select id="tx-method" class="select" onchange="updateInstallmentUI()">
               <option value="Pix">Pix</option>
               <option value="Débito">Débito</option>
               <option value="Crédito">Crédito</option>
             </select>
           </div>
+        </div>
+        <div class="field" id="tx-installments-wrap" style="display:none;">
+          <label>Parcelas (Crédito)</label>
+          <select id="tx-installments" class="select" onchange="updateInstallmentUI()">
+            <option value="1">1x (à vista)</option>
+            <option value="2">2x</option>
+            <option value="3">3x</option>
+            <option value="4">4x</option>
+            <option value="5">5x</option>
+            <option value="6">6x</option>
+            <option value="7">7x</option>
+            <option value="8">8x</option>
+            <option value="9">9x</option>
+            <option value="10">10x</option>
+            <option value="11">11x</option>
+            <option value="12">12x</option>
+            <option value="18">18x</option>
+            <option value="24">24x</option>
+          </select>
+          <div id="tx-installment-preview" style="font-size:11px; color:var(--sage-dark); font-weight:600; margin-top:5px;"></div>
         </div>
         <div class="field">
           <label>Categoria</label>
@@ -1505,6 +1536,29 @@ function doGet() {
     return d.getFullYear() + '-' + m + '-' + day;
   }
 
+  function getCurrentMonthKey() {
+    var d = new Date();
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
+  }
+
+  function addMonthsISO(isoDate, months) {
+    var p = String(isoDate || getTodayISO()).split('-');
+    var y = parseInt(p[0], 10);
+    var m = parseInt(p[1], 10) - 1 + months;
+    var day = parseInt(p[2], 10);
+    var d = new Date(y, m, 1);
+    var lastDay = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate();
+    d.setDate(Math.min(day, lastDay));
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  }
+
+  function fmtMonthYear(ym) {
+    var p = String(ym || '').split('-');
+    if (p.length !== 2) return ym;
+    var nomes = ['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez'];
+    return (nomes[parseInt(p[1], 10) - 1] || p[1]) + '/' + p[0];
+  }
+
   function getDefaultState() {
     var today = getTodayISO();
     return {
@@ -1641,6 +1695,11 @@ function doGet() {
     var byMethod = { Pix: 0, 'Débito': 0, 'Crédito': 0 };
     var byCategory = {};
 
+    var currentYM = getCurrentMonthKey();
+    var futureByMonth = {};
+    var futureTotalByBank = {};
+    var futureTotal = 0;
+
     state.transactions.forEach(function(tx) {
       var amt = Number(tx.amount) || 0;
       if (tx.type === 'Receita') {
@@ -1651,7 +1710,16 @@ function doGet() {
         byCategory[tx.category] = (byCategory[tx.category] || 0) + amt;
         expensesByBank[tx.bank] = (expensesByBank[tx.bank] || 0) + amt;
         if (tx.method === 'Crédito') {
-          invoiceByBank[tx.bank] = (invoiceByBank[tx.bank] || 0) + amt;
+          var txYM = String(tx.date || '').slice(0, 7);
+          if (txYM && txYM > currentYM) {
+            futureTotal += amt;
+            futureTotalByBank[tx.bank] = (futureTotalByBank[tx.bank] || 0) + amt;
+            if (!futureByMonth[txYM]) futureByMonth[txYM] = { total: 0, banks: {} };
+            futureByMonth[txYM].total += amt;
+            futureByMonth[txYM].banks[tx.bank] = (futureByMonth[txYM].banks[tx.bank] || 0) + amt;
+          } else {
+            invoiceByBank[tx.bank] = (invoiceByBank[tx.bank] || 0) + amt;
+          }
         }
       }
     });
@@ -1665,7 +1733,10 @@ function doGet() {
       byMethod: byMethod,
       byCategory: byCategory,
       invoiceByBank: invoiceByBank,
-      expensesByBank: expensesByBank
+      expensesByBank: expensesByBank,
+      futureByMonth: futureByMonth,
+      futureTotalByBank: futureTotalByBank,
+      futureTotal: futureTotal
     };
   }
 
@@ -1736,6 +1807,30 @@ function doGet() {
             '<div class="row-text"><div class="row-title">' + esc(b.name) + '</div><div class="row-meta">Fatura atual</div></div>' +
           '</div>' +
           '<div class="row-right"><span class="' + (inv > 0 ? 'amount-inv' : 'row-meta') + '">' + fmtBRL(inv) + '</span></div>' +
+        '</div>';
+      }).join('');
+    }
+
+    // Home Future Invoices
+    var futCard = document.getElementById('home-future-card');
+    var futEl = document.getElementById('home-future-invoices');
+    var futTotEl = document.getElementById('home-future-total');
+    var futMonths = Object.keys(c.futureByMonth).sort();
+    if (futMonths.length === 0) {
+      if (futCard) futCard.style.display = 'none';
+    } else {
+      if (futCard) futCard.style.display = 'block';
+      if (futTotEl) futTotEl.textContent = fmtBRL(c.futureTotal);
+      futEl.innerHTML = futMonths.map(function(ym) {
+        var info = c.futureByMonth[ym];
+        var bankDetails = Object.keys(info.banks).map(function(bn) {
+          return esc(bn) + ': ' + fmtBRL(info.banks[bn]);
+        }).join(' • ');
+        return '<div class="row-item">' +
+          '<div class="row-left">' +
+            '<div class="row-text"><div class="row-title">' + fmtMonthYear(ym) + '</div><div class="row-meta">' + bankDetails + '</div></div>' +
+          '</div>' +
+          '<div class="row-right"><span class="amount-inv">' + fmtBRL(info.total) + '</span></div>' +
         '</div>';
       }).join('');
     }
@@ -1985,10 +2080,28 @@ function doGet() {
     renderAll();
   };
 
+  window.updateInstallmentUI = function() {
+    var type = document.getElementById('tx-type').value;
+    var method = document.getElementById('tx-method').value;
+    var wrap = document.getElementById('tx-installments-wrap');
+    var prev = document.getElementById('tx-installment-preview');
+    var show = (type === 'Despesa' && method === 'Crédito');
+    if (wrap) wrap.style.display = show ? 'block' : 'none';
+    if (!show || !prev) return;
+    var n = parseInt(document.getElementById('tx-installments').value, 10) || 1;
+    var amt = parseFloat(document.getElementById('tx-amount').value);
+    if (n > 1 && !isNaN(amt) && amt > 0) {
+      prev.textContent = n + 'x de ' + fmtBRL(amt / n) + ' (lançadas mês a mês)';
+    } else {
+      prev.textContent = '';
+    }
+  };
+
   window.setTxType = function(type) {
     document.getElementById('tx-type').value = type;
     document.getElementById('seg-exp').className = 'seg-btn ' + (type === 'Despesa' ? 'active-exp' : '');
     document.getElementById('seg-inc').className = 'seg-btn ' + (type === 'Receita' ? 'active-inc' : '');
+    updateInstallmentUI();
   };
 
   window.openTxModal = function() {
@@ -1996,6 +2109,8 @@ function doGet() {
     document.getElementById('tx-desc').value = '';
     document.getElementById('tx-amount').value = '';
     document.getElementById('tx-date').value = getTodayISO();
+    var instEl = document.getElementById('tx-installments');
+    if (instEl) instEl.value = '1';
     setTxType('Despesa');
     openModal('modal-tx');
   };
@@ -2009,18 +2124,41 @@ function doGet() {
     var method = document.getElementById('tx-method').value;
     var category = document.getElementById('tx-category').value;
     var type = document.getElementById('tx-type').value;
+    var installments = (type === 'Despesa' && method === 'Crédito')
+      ? (parseInt(document.getElementById('tx-installments').value, 10) || 1)
+      : 1;
     if (!desc || isNaN(amount) || amount <= 0) return;
 
-    state.transactions.unshift({ id: Date.now(), desc: desc, amount: amount, type: type, method: method, bank: bankName, category: category, date: date });
-    var bank = getBankByName(bankName);
-    if (bank && bank.id) {
-      if (type === 'Receita') bank.balance += amount;
-      else if (method !== 'Crédito') bank.balance -= amount;
+    if (installments > 1) {
+      var baseAmt = Math.floor((amount / installments) * 100) / 100;
+      var diff = Math.round((amount - baseAmt * installments) * 100) / 100;
+      var baseId = Date.now();
+      for (var i = 0; i < installments; i++) {
+        var parcelaAmt = i === 0 ? Math.round((baseAmt + diff) * 100) / 100 : baseAmt;
+        state.transactions.unshift({
+          id: baseId + i,
+          desc: desc + ' (' + (i + 1) + '/' + installments + ')',
+          amount: parcelaAmt,
+          type: 'Despesa',
+          method: 'Crédito',
+          bank: bankName,
+          category: category,
+          date: addMonthsISO(date, i)
+        });
+      }
+      toast(installments + ' parcelas lançadas!', 'ok');
+    } else {
+      state.transactions.unshift({ id: Date.now(), desc: desc, amount: amount, type: type, method: method, bank: bankName, category: category, date: date });
+      var bank = getBankByName(bankName);
+      if (bank && bank.id) {
+        if (type === 'Receita') bank.balance += amount;
+        else if (method !== 'Crédito') bank.balance -= amount;
+      }
+      toast(type + ' salva!', 'ok');
     }
     saveState();
     renderAll();
     closeModal('modal-tx');
-    toast(type + ' salva!', 'ok');
   };
 
   window.openAddBankModal = function() {
@@ -2293,8 +2431,11 @@ function doGet() {
       var inv = c.invoiceByBank[b.name] || 0;
       if (inv <= 0) return;
       b.balance -= inv;
+      var currentYM = getCurrentMonthKey();
       state.transactions = state.transactions.filter(function(tx) {
-        return !(tx.bank === b.name && tx.type === 'Despesa' && tx.method === 'Crédito');
+        if (tx.bank !== b.name || tx.type !== 'Despesa' || tx.method !== 'Crédito') return true;
+        var txYM = String(tx.date || '').slice(0, 7);
+        return txYM > currentYM;
       });
       state.transactions.unshift({
         id: Date.now(), desc: 'Pagamento fatura ' + b.name, amount: inv, type: 'Despesa', method: 'Débito', bank: b.name, category: 'Outros', date: getTodayISO()
